@@ -1160,7 +1160,7 @@ A('c_abd','C','a','🫃','腹部・骨盆・四肢',15,async c=>{
   return{pts:6};}),
 A('c_bandage','C','t','🩹','順便包紮傷口',20,async()=>({wrong:'傷口包紮在 E 才做！C 只快速評估腹部與四肢循環。',dmg:3})),
 
-A('d_gcs','D','a','🧠','GCS＋瞳孔',25,async c=>{let r=await MG.gcs(c);B.mgErr+=r.err;B.gcsShown=true;updVitals();r=await MG.pupil(c);B.mgErr+=r.err;if(c.pupil!=='normal')addTag('右瞳孔放大');return{pts:8};}),
+A('d_gcs','D','a','🧠','GCS＋瞳孔',25,async c=>{if(d('d_gcs')&&B.gcsRes){await bigWarn('🧠 GCS＋瞳孔 評估結果',B.gcsRes,'',true);return{pts:0};}let r=await MG.gcs(c);B.mgErr+=r.err;B.gcsShown=true;updVitals();r=await MG.pupil(c);B.mgErr+=r.err;if(c.pupil!=='normal')addTag('右瞳孔放大');try{const g=c.gcs||{};const tot=g.E!=null?(g.E+g.V+g.M):null;B.gcsRes=`<b>GCS：</b>${tot!=null?`E${g.E} V${g.V} M${g.M}＝<b>${tot}</b> 分`:($('#vGCS')?$('#vGCS').textContent:'已評估')}<br><b>瞳孔：</b>${c.pupil==='normal'?'兩側等大、對光反射正常':'右側瞳孔放大、對光反射遲鈍（疑顱內出血）'}<br><span style="font-size:14px;color:#cfdaf5">已完成評估，不需重新評估；病人意識變化時再重新評估即可。</span>`;}catch(e){}return{pts:8};}),
 A('d_limb','D','w','🦵','四肢感覺與運動',10,async c=>{find(c.F.d_limb);if(c.tags.d_limb)addTag(c.tags.d_limb);return{pts:4};}),
 A('d_sedate','D','t','😴','病人躁動，先給鎮靜',10,async()=>({wrong:'評估 GCS 前給鎮靜劑會干擾意識判斷！先找躁動原因（缺氧、休克、頭部外傷）。',dmg:3})),
 
@@ -2420,7 +2420,7 @@ MG.seal=()=>new Promise(res=>{
   const W0={x:360,y:150};const OPT=[{k:'vent',lb:'單向通氣胸封貼',x:10,y:286,w:222,h:44},{k:'vas',lb:'凡士林紗布＋膠帶',x:240,y:286,w:222,h:44},{k:'gauze',lb:'一般紗布',x:470,y:286,w:222,h:44}];
   const EDG=[{k:'top',x:W0.x,y:W0.y-55},{k:'bottom',x:W0.x,y:W0.y+55},{k:'left',x:W0.x-70,y:W0.y},{k:'right',x:W0.x+70,y:W0.y}];
   const inR=r=>m.x>r.x&&m.x<r.x+r.w&&m.y>r.y&&m.y<r.y+r.h;const go=(s,h)=>{st=s;$('#mgI').innerHTML=h;},ok=h=>{sfx.ok();mgFb(h,'ok');},bad=h=>{err++;sfx.bad();mgFb(h,'bad');};
-  const breath=()=>(Math.sin(t*.045)+1)/2,exhaleEnd=()=>{const ph=(t*.045)%(Math.PI*2);return ph>4.1&&ph<5.3;};
+  const breath=()=>(Math.sin(t*.03)+1)/2,exhaleEnd=()=>{const ph=(t*.03)%(Math.PI*2);return ph>3.65&&ph<5.8;};
   cv.onpointerdown=e=>{m=ptr(e,cv);cv.setPointerCapture(e.pointerId);
     if(st==='pick'){OPT.forEach(o=>{if(inR(o)){if(o.k==='gauze')return bad('✖ 一般紗布會透氣，空氣還是會從傷口吸進胸腔！要用不透氣或單向閥的敷料。');type=o.k;ok(o.k==='vent'?'✔ 單向通氣胸封貼：阻擋外界空氣吸入、允許胸腔氣體排出。':'✔ 凡士林紗布是不透氣敷料，沒有單向閥 → 要用「貼三留一」。');go('dry','步驟 2｜按住並在傷口周圍來回<b>擦乾皮膚</b>（血與汗會讓敷料黏不牢）。');}});}
     else if(st==='place'&&inR(pad))drag={dx:m.x-pad.x,dy:m.y-pad.y};
@@ -3523,7 +3523,7 @@ pkWrap('limb',(c)=>new Promise(async res=>{const g=PKopen('斷肢處理（右小
 pkWrap('seal',()=>new Promise(async res=>{const g=PKopen('開放性氣胸：封住傷口','步驟 1｜選擇要用的敷料。'),{x,W,H}=g;
   let st='pick',type=null,drag=null,tape={},dry=0,pr=0;const CH={x:30,y:50,w:W-60,h:H*.56},W0={x:W/2,y:CH.y+CH.h*.45};const HOMEP={x:W/2-55,y:H-130};const pad={...HOMEP,w:110,h:84};
   const EDG=[{k:'top',x:W0.x,y:W0.y-48},{k:'bottom',x:W0.x,y:W0.y+48},{k:'left',x:W0.x-62,y:W0.y},{k:'right',x:W0.x+62,y:W0.y}];
-  const breath=()=>(Math.sin(g.t*.045)+1)/2,exhaleEnd=()=>{const ph=(g.t*.045)%(Math.PI*2);return ph>4.1&&ph<5.3;};
+  const breath=()=>(Math.sin(g.t*.03)+1)/2,exhaleEnd=()=>{const ph=(g.t*.03)%(Math.PI*2);return ph>3.65&&ph<5.8;};
   g.on(p=>{if(st==='place'&&p.x>pad.x&&p.x<pad.x+pad.w&&p.y>pad.y&&p.y<pad.y+pad.h)drag={dx:p.x-pad.x,dy:p.y-pad.y};
       else if(st==='tape'){EDG.forEach(eg=>{if(Math.hypot(p.x-eg.x,p.y-eg.y)<26&&!tape[eg.k]){if(Object.keys(tape).length>=3)return g.bad('✖ 四邊全部貼死，胸腔內的氣體排不出來，會變成<b>張力性氣胸</b>！要「貼三留一」。');tape[eg.k]=1;sfx.click();if(Object.keys(tape).length===3){g.ok('✔ 貼三留一：三邊貼牢、留一邊讓胸腔氣體排出。');obsStep();}}});}},
     p=>{if(drag){pad.x=p.x-drag.dx;pad.y=p.y-drag.dy;}if(st==='dry'&&g.down&&Math.hypot(p.x-W0.x,p.y-W0.y)<110){dry=Math.min(1,dry+.012);if(dry>=1){g.ok('✔ 傷口周圍皮膚已擦乾。');st='place';g.ins('步驟 3｜看呼吸燈號，選擇適當的時機把敷料拖到傷口上貼好。');}}},
@@ -5007,7 +5007,7 @@ body.rm *{animation-duration:.01ms!important;transition-duration:.01ms!important
 .pcsTag.pend{background:rgba(255,209,102,.12);border-color:#b98a2a;color:#ffe6a8}
 `;document.head.appendChild(st);})();
 /* ---- 動作狀態：可重複／完成／鎖定 ---- */
-const REPEAT=new Set(['x_look','b_look','b_exam','c_circ','c_abd','d_gcs','d_limb','s_ample','s_ne']);
+const REPEAT=new Set(['b_look','b_exam','c_circ','c_abd','d_gcs','d_limb','s_ample','s_ne']);
 ACTS.forEach(a=>{if(REPEAT.has(a.id))a.rep=true;});
 {const a=ACTS.find(x=>x.id==='p_exam');a.lb='X 光檢查';const s=ACTS.find(x=>x.id==='s_ne');s.lb='全身理學檢查 Head-to-Toe（含 NE）';s.ic='🧍';}
 renderActs=function(){const w=$('#bActs');w.innerHTML='';w.classList.toggle('busy',B.busy);const p=PH[B.ph];
@@ -5017,7 +5017,7 @@ renderActs=function(){const w=$('#bActs');w.innerHTML='';w.classList.toggle('bus
     if(id==='p_tx'){const left=[!B.o2&&'O2',!B.iv&&'IV',!B.mon&&'Monitor',B.prob.hyperk&&'高血鉀'].filter(Boolean);if(!left.length){B.done.add('p_tx');return;}ACTS.find(x=>x.id==='p_tx').lb='治療：'+left.join('・');}
     if(id==='p_fast'&&B.efast){B.done.add('p_fast');return;}
     const a=ACTS.find(x=>x.id===id);const done=d(id),tried=B.tried&&B.tried.has(id),lockSkip=id==='s_skip'&&d('s_ample');
-    const rep=a.rep&&done,locked=(done&&!a.rep)||(tried&&!a.rep)||lockSkip;
+    const rep=a.rep&&done,locked=(done&&!a.rep)||(tried&&!a.rep&&a.id!=='e_back')||lockSkip;
     const badge=rep?'':locked?(done?'<span class="stB c">✔ 已完成</span>':'<span class="stB l">🔒 已鎖定</span>'):'';
     const b=el('button','act'+(done&&!a.rep?' done':''),`<span class="ic">${a.ic}</span><span><span class="ty ${a.ty}">${TYN[a.ty]}</span>${a.lb}${badge}</span><span class="t">⏱${a.t}s</span>`);
     if(locked){b.disabled=true;b.classList.add('used');}else b.onclick=()=>runAction(a,rep);w.append(b);});
@@ -5074,7 +5074,6 @@ function comic(kind){return new Promise(res=>{const o=el('div','');o.id='comic';
   $('#stage').append(o);[523,392,262].forEach((f,i)=>setTimeout(()=>beep(f,.12,'square',.02),i*110));setTimeout(()=>{o.remove();res();},G.rm?300:1700);});}
 function freeOpts(c){const ph=PH[B.ph].k,pri='ZXABCDEPV'.includes(ph),un=isUnstable(),sbp=B.v.SBP;const L=[];
   const add=(t,ok,why,fx)=>L.push({t,ok,why,fx});
-  add('🛏️ 立刻把病人推去做 CT',ph==='S'&&!un,ph==='S'&&!un?'生命徵象穩定、已進入次級評估，安排 CT 合理。':'初步評估還沒完成或生命徵象不穩，不可以離開急診做 CT。正確方向：先完成 XABCDE 與床邊輔助檢查。',()=>{});
   add('📞 先打電話向家屬說明病情',!pri,!pri?'病人已初步穩定，向家屬說明病情很重要。':'初步評估與救命處置優先；可請其他同仁或社工先聯繫家屬，穩定後再詳細說明。');
   add('💉 先給止痛藥（Morphine）',!pri&&sbp>=90,!pri&&sbp>=90?'血壓穩定，適當止痛可以減輕病人痛苦。':'血壓不穩或仍在初步評估：嗎啡可能讓血壓更低、掩蓋病情。正確方向：先處理休克，穩定後再給止痛。');
   add('🚽 先放導尿管（Foley）',!pri&&!c.pelvis,c.pelvis?'骨盆骨折可能合併尿道損傷！放 Foley 前先檢查會陰與尿道口有無出血。':!pri?'初步穩定後放 Foley 監測尿量，合理。':'初步評估中，放 Foley 不是救命優先。正確方向：先完成 XABCDE。');
